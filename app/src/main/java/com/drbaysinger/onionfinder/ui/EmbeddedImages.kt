@@ -12,8 +12,7 @@ import com.drbaysinger.onionfinder.page.EmbeddedImage
 import com.drbaysinger.onionfinder.scan.Finding
 
 @Composable
-fun ImagesTitle(count: Int, bulgarian: Boolean) =
-    Text(if (bulgarian) "Картинки в страницата ($count)" else "Images in the page ($count)", color = HeaderColors.text, fontSize = 16.sp)
+fun ImagesTitle(count: Int, bulgarian: Boolean) = GroupTitle(if (bulgarian) "Картинки в страницата" else "Images in the page", count, HeaderColors.text)
 
 /** Faint letters in a picture are found only by a person. */
 @Composable
@@ -24,7 +23,7 @@ fun DrawnTextNote(bulgarian: Boolean) = Text(
     fontSize = 14.sp,
 )
 
-/** They came with the page and are already searched, so there is nothing to choose or download. The same in "Image" and in "Link". */
+/** They came with the page and are already searched, so there is nothing to choose or download. The same in "File" and in "Link". */
 fun LazyListScope.embeddedImages(images: List<EmbeddedImage>, findings: List<Finding>, bulgarian: Boolean, enabled: Boolean, eyes: EyeViewer) = items(images) { image ->
     Column(Modifier.fillMaxWidth()) {
         Text(image.name, color = HeaderColors.text, fontSize = 15.sp)

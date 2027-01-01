@@ -10,10 +10,10 @@ import com.drbaysinger.onionfinder.scan.PlaceKind
 import com.drbaysinger.onionfinder.scan.ScanReport
 import com.drbaysinger.onionfinder.scan.TextEncoding
 
-fun describe(certainty: Certainty, bulgarian: Boolean) = when (certainty) {
-    Certainty.SURE -> if (bulgarian) "СИГУРНО" else "SURE"
-    Certainty.PROBABLE -> if (bulgarian) "ВЕРОЯТНО" else "PROBABLE"
-    Certainty.POSSIBLE -> if (bulgarian) "ВЪЗМОЖНО" else "POSSIBLE"
+fun title(certainty: Certainty, bulgarian: Boolean) = when (certainty) {
+    Certainty.SURE -> if (bulgarian) "Сигурно" else "Sure"
+    Certainty.PROBABLE -> if (bulgarian) "Вероятно" else "Probable"
+    Certainty.POSSIBLE -> if (bulgarian) "Възможно" else "Possible"
 }
 
 fun describe(place: Place, bulgarian: Boolean): String {

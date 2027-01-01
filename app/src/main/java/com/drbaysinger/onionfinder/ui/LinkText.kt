@@ -33,15 +33,18 @@ fun describe(progress: LinkProgress, bulgarian: Boolean): String {
     }
 }
 
-/** Never says that the page is clean. */
-fun summary(findings: List<Finding>, bulgarian: Boolean): String? = when {
+/** The first line of the results. Never says that the page is clean. */
+fun summary(findings: List<Finding>, bulgarian: Boolean): String = when {
     findings.isEmpty() ->
         if (bulgarian) "Не намерих нищо с тези проверки. Може да има нещо, скрито с парола или по друг начин."
         else "I found nothing with these checks. There may be something hidden with a password or in another way."
     findings.all { it.certainty == Certainty.POSSIBLE } ->
         if (bulgarian) "Не намерих нищо сигурно или вероятно. Може да има нещо, скрито с парола или по друг начин."
         else "I found nothing sure or probable. There may be something hidden with a password or in another way."
-    else -> null
+    else -> (if (bulgarian) "Намерено: " else "Found: ") + Certainty.entries.mapNotNull { certainty ->
+        val count = findings.count { it.certainty == certainty }
+        if (count == 0) null else "${title(certainty, bulgarian).lowercase()} $count"
+    }.joinToString(", ")
 }
 
 fun kindOf(page: PageReport, bulgarian: Boolean) = if (page.isHtml) "HTML" else if (bulgarian) "текст" else "text"
@@ -52,9 +55,6 @@ fun notes(result: LinkResult, bulgarian: Boolean): List<String> = buildList {
     if (result.page?.limited == true) add(tooMuch(bulgarian))
     result.file?.let { addAll(warnings(it, bulgarian)) }
 }
-
-fun hasImages(result: LinkResult) =
-    result.file?.type?.isImage == true || result.page?.let { it.images.isNotEmpty() || it.embedded.isNotEmpty() } == true
 
 /** For an image that was already searched. */
 fun checked(findings: Int, bulgarian: Boolean) = when {

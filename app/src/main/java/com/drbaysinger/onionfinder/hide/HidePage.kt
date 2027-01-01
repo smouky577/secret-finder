@@ -14,7 +14,15 @@ import org.jsoup.nodes.Node
 import org.jsoup.parser.Parser
 import org.jsoup.select.NodeVisitor
 
-enum class HideMethod { DATA, ONCLICK, AREA, COMMENT, COMMENT_BASE64, WHITESPACE }
+/** In the order in which they are offered. The first one needs nothing more than the text and the page. */
+enum class HideMethod(val onlyAddress: Boolean = false) {
+    COMMENT_BASE64, COMMENT, DATA, WHITESPACE, ONCLICK(onlyAddress = true), AREA(onlyAddress = true);
+
+    companion object {
+        /** The way that is chosen before the person changes it. */
+        fun first(html: Boolean) = if (html) COMMENT_BASE64 else WHITESPACE
+    }
+}
 
 enum class HideError {
     /** Only spaces and tabs can be hidden in a text file. */

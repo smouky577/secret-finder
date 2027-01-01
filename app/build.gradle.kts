@@ -19,7 +19,7 @@ android {
         applicationId = "com.drbaysinger.onionfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
+        versionCode = 22
         versionName = "1.2"
     }
 

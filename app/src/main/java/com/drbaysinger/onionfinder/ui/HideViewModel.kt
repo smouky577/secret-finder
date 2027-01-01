@@ -19,6 +19,7 @@ import com.drbaysinger.onionfinder.hide.PageImage
 import com.drbaysinger.onionfinder.hide.Secret
 import com.drbaysinger.onionfinder.hide.Verdict
 import com.drbaysinger.onionfinder.hide.Zone
+import com.drbaysinger.onionfinder.hide.missing
 import com.drbaysinger.onionfinder.hide.shownSize
 import com.drbaysinger.onionfinder.net.Fetcher
 import com.drbaysinger.onionfinder.net.NetError
@@ -65,13 +66,18 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
     var secret by mutableStateOf(Secret.of(""))
         private set
     var link by mutableStateOf("")
+        private set
+
+    /** The page will come from a link and not from the phone. */
+    var byLink by mutableStateOf(false)
+        private set
     var page by mutableStateOf<HidePage?>(null)
         private set
     var name by mutableStateOf("")
         private set
     var sourceError by mutableStateOf<SourceError?>(null)
         private set
-    var method by mutableStateOf(HideMethod.DATA)
+    var method by mutableStateOf(HideMethod.first(html = true))
         private set
     var element by mutableStateOf<PageElement?>(null)
         private set
@@ -98,17 +104,17 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
     var verdict by mutableStateOf<Verdict?>(null)
         private set
 
+    /** The name of the new file, as the phone wrote it. */
+    var savedName by mutableStateOf("")
+        private set
+
     private var job: Job? = null
     private var fetcher: Fetcher? = null
     private var source: Uri? = null
     private var downloaded = false
 
-    val ready get() = page != null && secret.text.isNotEmpty() && secret.wrong == null && when (method) {
-        HideMethod.DATA -> element != null
-        HideMethod.ONCLICK -> secret.link != null && element?.hasClick == false
-        HideMethod.AREA -> secret.link != null && zone != null
-        else -> true
-    }
+    /** A written link is enough: then the page is downloaded first. */
+    val missing get() = missing(secret, page != null || byLink && link.isNotBlank(), method, element, zoneImage != null, zone)
 
     private fun changed() {
         hidden = null
@@ -116,12 +122,43 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
         noMemory = false
         saveError = null
         verdict = null
+        savedName = ""
+    }
+
+    /** Back from what is added to the choices. Everything chosen stays. */
+    fun back() {
+        stop()
+        changed()
+    }
+
+    /** Another page. The text stays. */
+    fun forgetPage() {
+        stop()
+        clearPage()
+    }
+
+    /** After a saved file: everything from the beginning. */
+    fun restart() {
+        forgetPage()
+        type("")
+        typeLink("")
+        fromLink(false)
     }
 
     fun type(text: String) {
         input = text.take(MAX_INPUT)
         secret = Secret.of(input)
         changed()
+    }
+
+    fun typeLink(text: String) {
+        link = text.replace("\n", "").take(MAX_LINK)
+        sourceError = null
+    }
+
+    fun fromLink(on: Boolean) {
+        byLink = on
+        sourceError = null
     }
 
     fun use(next: HideMethod) {
@@ -155,8 +192,8 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
         show(next, uri)
     }
 
-    /** Only https: a .onion or an http page is not copied. */
-    fun download() {
+    /** Only https: a .onion or an http page is not copied. With [thenHide] it goes on with the first way. */
+    fun download(thenHide: Boolean = false) {
         val url = Fetcher.parse(link)
         if (url == null || !url.isHttps || Fetcher.isOnionHost(url.host)) {
             stop()
@@ -177,6 +214,10 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             show(next, null)
+            if (thenHide && page != null) {
+                work = HideWork.HIDING
+                prepare()
+            }
         }
     }
 
@@ -188,6 +229,7 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
         zoneImage = null
         zone = null
         addBase = false
+        method = HideMethod.first(html = true)
         sourceError = null
         changed()
     }
@@ -200,7 +242,7 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
         page = found as HidePage
         source = uri
         downloaded = uri == null
-        if (!found.isHtml) method = HideMethod.WHITESPACE
+        method = HideMethod.first(found.isHtml)
     }
 
     /** The image itself is downloaded only now, and only when the page is a downloaded copy. */
@@ -234,15 +276,26 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun preview() {
+        if (page == null) return download(thenHide = true)
+        changed()
+        start(HideWork.HIDING) { prepare() }
+    }
+
+    private suspend fun prepare() {
         val page = page ?: return
         val secret = secret
         val method = method
         val target = if (method == HideMethod.AREA) zoneImage?.image else element
         val zone = zone
         val base = addBase
-        changed()
-        start(HideWork.HIDING) {
-            try { hidden = withContext(Dispatchers.Default) { page.hide(secret, method, target, zone, base) } } catch (e: HideException) { hideError = e.error }
+        try {
+            hidden = withContext(Dispatchers.Default) { page.hide(secret, method, target, zone, base) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HideException) {
+            hideError = e.error
+        } catch (_: Exception) {
+            hideError = HideError.NO_PLACE
         }
     }
 
@@ -277,6 +330,7 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
             }
             saveError = error
             if (error != null) return@start
+            savedName = withContext(Dispatchers.IO) { UriFile.nameOf(context, uri) }
             work = HideWork.CHECKING
             verdict = withContext(Dispatchers.Default) {
                 var last = -1
@@ -310,7 +364,6 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
                 // Other apps give the file, so they may fail in any way.
                 if (kind == HideWork.READING) { clearPage(); sourceError = SourceError.File(ImageError.UNREADABLE) }
                 else if (kind == HideWork.DOWNLOADING) sourceError = SourceError.Net(NetError.FAILED)
-                else if (kind == HideWork.HIDING) hideError = HideError.NO_PLACE
                 else saveError = SaveError.FAILED
             }
             work = null
@@ -319,5 +372,8 @@ class HideViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() { fetcher?.stop() }
 
-    private companion object { const val MAX_INPUT = 2000 }
+    private companion object {
+        const val MAX_INPUT = 2000
+        const val MAX_LINK = 4000
+    }
 }

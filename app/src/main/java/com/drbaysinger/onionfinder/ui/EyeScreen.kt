@@ -20,9 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -46,7 +44,7 @@ private const val MAX_ZOOM = 40f
 
 @Composable
 fun EyeButton(bulgarian: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
-    OutlinedButton(onClick = onClick, enabled = enabled) { Text(if (bulgarian) "Изгледи за окото" else "Views for the eye") }
+    SideButton(if (bulgarian) "Изгледи за окото" else "Views for the eye", enabled = enabled, onClick = onClick)
 
 /** Low screens get the choices on the left, so that the picture stays large. */
 @Composable
@@ -66,7 +64,7 @@ fun EyeScreen(eye: EyeState, bulgarian: Boolean, onView: (EyeView) -> Unit, onCl
 @Composable
 private fun Choices(eye: EyeState, bulgarian: Boolean, onView: (EyeView) -> Unit, onClose: () -> Unit) {
     val current = eye.view as? EyeView.Channel
-    TextButton(onClick = onClose) { Text(if (bulgarian) "← Към резултатите" else "← To the results") }
+    BackButton(if (bulgarian) "← Към резултатите" else "← To the results", onClick = onClose)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Choice(if (bulgarian) "Тъмни места" else "Dark places", eye.view == EyeView.Dark) { onView(EyeView.Dark) }
         for ((name, shift) in listOf("R" to 16, "G" to 8, "B" to 0, "A" to 24)) Choice(name, current?.shift == shift) { onView(EyeView.Channel(shift, current?.bit)) }

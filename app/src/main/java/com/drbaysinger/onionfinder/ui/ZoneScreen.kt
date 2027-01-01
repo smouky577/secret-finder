@@ -11,19 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +62,7 @@ fun ZoneScreen(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: (Int, 
 
 @Composable
 private fun Controls(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: (Int, Int) -> Unit, onClose: () -> Unit) {
-    TextButton(onClick = onClose) { Text(if (bulgarian) "← Назад" else "← Back") }
+    BackButton(backText(bulgarian), onClick = onClose)
     val known = shown.width > 0 && shown.height > 0
     if (shown.bitmap == null) Hint(if (bulgarian) "Картинката липсва. Показана е само рамка с нейния размер." else "The image is missing. Only a frame with its size is shown.")
     if (!known) {
@@ -70,20 +70,26 @@ private fun Controls(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: 
         var height by rememberSaveable { mutableStateOf(if (shown.height > 0) shown.height.toString() else "") }
         val w = width.toIntOrNull() ?: 0
         val h = height.toIntOrNull() ?: 0
-        Hint(if (bulgarian) "Размерът не е записан в страницата. Въведи го в пиксели." else "The size is not written in the page. Enter it in pixels.")
+        ScreenTitle(
+            if (bulgarian) "Колко е голяма картинката?" else "How big is the image?",
+            if (bulgarian) "Размерът не е записан в страницата. Въведи го в пиксели." else "The size is not written in the page. Enter it in pixels.",
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val digits = KeyboardOptions(keyboardType = KeyboardType.Number)
             OutlinedTextField(width, { width = it.filter(Char::isDigit).take(5) }, Modifier.weight(1f), label = { Text(if (bulgarian) "Ширина" else "Width") }, singleLine = true, keyboardOptions = digits)
             OutlinedTextField(height, { height = it.filter(Char::isDigit).take(5) }, Modifier.weight(1f), label = { Text(if (bulgarian) "Височина" else "Height") }, singleLine = true, keyboardOptions = digits)
         }
-        Button(onClick = { onSize(w, h) }, enabled = w > 0 && h > 0) { Text(if (bulgarian) "Покажи рамката" else "Show the frame") }
+        Spacer(Modifier.height(8.dp))
+        MainButton(if (bulgarian) "Покажи рамката" else "Show the frame", w > 0 && h > 0) { onSize(w, h) }
         return
     }
-    Hint(
-        if (zone == null) (if (bulgarian) "Начертай зоната с пръст." else "Draw the zone with a finger.")
+    ScreenTitle(
+        if (bulgarian) "Начертай зоната с пръст" else "Draw the zone with a finger",
+        if (zone == null) (if (bulgarian) "Докосването ѝ ще отваря адреса." else "Touching it will open the address.")
         else (if (bulgarian) "Зона: " else "Zone: ") + "${zone.left}, ${zone.top} – ${zone.right}, ${zone.bottom} (${shown.width}×${shown.height})",
     )
-    Button(onClick = onClose, enabled = zone != null, modifier = Modifier.padding(bottom = 8.dp)) { Text(if (bulgarian) "Готово" else "Done") }
+    Spacer(Modifier.height(8.dp))
+    MainButton(if (bulgarian) "Готово" else "Done", zone != null, onClose)
 }
 
 @Composable

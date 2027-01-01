@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
 /** [bitmap] is null while it is being made. [reduced] is how many times smaller than the image it is. */
 class EyeState(val view: EyeView, val bitmap: Bitmap?, val reduced: Int, val failed: Boolean = false)
 
-/** The views of one image, the same in "Image" and in "Link". */
+/** The views of one image, the same in "File" and in "Link". */
 class EyeViewer(private val scope: CoroutineScope) {
     /** Null when the views are closed. */
     var eye by mutableStateOf<EyeState?>(null)

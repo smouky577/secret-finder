@@ -9,22 +9,23 @@
 ## Какво прави
 
 - **Провери:** казва дали един .onion адрес (V3) е цял и без грешка. Показва колко знака липсват и кой знак не е позволен. Не проверява дали сайтът работи.
-- **Картинка:** търси адреси, линкове, текст и файлове, скрити в картинката (до 50 MB):
+- **Файл:** търси адреси, линкове, текст и файлове, скрити в картинка, запазена HTML страница или текстов файл (до 50 MB):
   - в метаданните (EXIF, XMP, коментари), след края на картинката и между данните
   - в най-младшия бит на пикселите (LSB), в 24 комбинации, при PNG, BMP и WebP без загуба
   - QR и баркодове, и с обърнати цветове
   - разкодира до 3 нива: base64, base32, hex, двоично, интервали и табове, Цезар, текст отзад напред
   - за всяка находка казва къде е, как е разкодирана и колко е сигурна
   - изгледи за окото: всеки цветен канал, всеки бит и силно осветени тъмни места
-  - приема и запазена HTML страница или текстов файл; показва и картинките, вградени в кода на страницата
+  - при HTML страница показва и картинките, вградени в кода ѝ
 - **Линк:** сваля страница, текстов файл или картинка (до 20 MB) и търси вътре:
   - във видимия и скрития текст, коментарите, всички атрибути, скриптовете, стиловете, `.js` и `.css` файловете от същия сайт и `data:` адресите
   - в интервалите и табовете като битове, в целия файл и в края на редовете
   - в картинките от страницата, които избереш (най-много 20 наведнъж), и във вградените в самия код
   - изгледи за окото и тук, защото приложението не чете текст, нарисуван в картинка
   - в намерен линк търси само ако натиснеш „Търси и в него“
-- **Скрий:** скрива адрес или текст в HTML страница или текстов файл от телефона, или в копие на страница от https линк:
-  - в `data-*` или `onclick` на избран елемент (base64), в невидима зона върху картинка, в HTML коментар (чист или base64), с интервали и табове в края на редовете
+- **Скрий:** скрива адрес или текст в три стъпки: какво, къде и как. Мястото е HTML страница или текстов файл от телефона, или копие на страница от https линк. Самият сайт не се променя:
+  - ако не избереш друго, в HTML страница текстът се скрива в коментар с base64, а в текстов файл с интервали и табове
+  - другите начини са обикновен HTML коментар, `data-*` или `onclick` на избран елемент (base64), невидима зона върху картинка, интервали и табове в края на редовете
   - в текстов файл само с интервали и табове; `onclick` и зоната са само за адреси
   - грешен .onion адрес не се скрива
   - преди запис показва какво точно се добавя и на кой ред; оригиналът не се променя, записва се нов файл
@@ -39,7 +40,7 @@
 
 - Интернетът се ползва само в „Линк“, за „Търси и в него“ и в „Скрий“, когато сваляш копие от https линк или картинка от него. Избраните от телефона файлове не се качват никъде.
 - Обикновеният сайт вижда IP адреса на телефона.
-- .onion се сваля само през [Orbot](https://orbot.app), ако работи на телефона (SOCKS прокси 127.0.0.1:9050). Всичко от .onion страница също минава през Tor. Без Orbot запази файла от Tor Browser и го избери в „Картинка“.
+- .onion се сваля само през [Orbot](https://orbot.app), ако работи на телефона (SOCKS прокси 127.0.0.1:9050). Всичко от .onion страница също минава през Tor. Без Orbot запази файла от Tor Browser и го избери във „Файл“.
 - Адреси от телефона и домашната мрежа не се отварят. За `http://` първо пита.
 
 ## Билд
@@ -67,22 +68,23 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
 ## What it does
 
 - **Check:** tells whether a .onion address (V3) is complete and free of mistakes. Shows how many characters are missing and which character is not allowed. It does not check whether the site works.
-- **Image:** searches for addresses, links, text and files hidden in the image (up to 50 MB):
+- **File:** searches for addresses, links, text and files hidden in an image, a saved HTML page or a text file (up to 50 MB):
   - in the metadata (EXIF, XMP, comments), after the end of the image and among the data
   - in the lowest bit of the pixels (LSB), in 24 combinations, for PNG, BMP and lossless WebP
   - QR codes and barcodes, also with inverted colours
   - decodes up to 3 levels: base64, base32, hex, binary, spaces and tabs, Caesar, reversed text
   - for every finding it says where it is, how it was decoded and how sure it is
   - views for the eye: every colour channel, every bit and much brighter dark places
-  - also accepts a saved HTML page or a text file, and lists the images written inside the code of the page
+  - for an HTML page it also lists the images written inside its code
 - **Link:** downloads a page, a text file or an image (up to 20 MB) and searches in it:
   - in the visible and hidden text, comments, all attributes, scripts, styles, the `.js` and `.css` files from the same site and `data:` addresses
   - in spaces and tabs as bits, in the whole file and at the ends of the lines
   - in the images from the page that you choose (at most 20 at a time), and in the ones written inside the code itself
   - views for the eye here too, because the app does not read text drawn in an image
   - searches in a found link only if you tap "Search in it too"
-- **Hide:** hides an address or a text in an HTML page or a text file from the phone, or in a copy of a page from an https link:
-  - in `data-*` or `onclick` of an element that you choose (base64), in an invisible zone on an image, in an HTML comment (plain or base64), with spaces and tabs at the ends of the lines
+- **Hide:** hides an address or a text in three steps: what, where and how. The place is an HTML page or a text file from the phone, or a copy of a page from an https link. The site itself does not change:
+  - unless you choose another way, the text is hidden in an HTML page in a comment with base64, and in a text file with spaces and tabs
+  - the other ways are an ordinary HTML comment, `data-*` or `onclick` of an element that you choose (base64), an invisible zone on an image, spaces and tabs at the ends of the lines
   - in a text file only with spaces and tabs; `onclick` and the zone are only for addresses
   - a wrong .onion address is not hidden
   - before saving it shows exactly what is added and on which line; the original does not change, a new file is saved
@@ -97,7 +99,7 @@ The app does not show sites, run JavaScript, break passwords or correct wrong ad
 
 - The internet is used only in "Link", for "Search in it too", and in "Hide" when you download a copy from an https link or an image from it. Files chosen from the phone are not uploaded anywhere.
 - An ordinary site sees the IP address of the phone.
-- .onion is downloaded only through [Orbot](https://orbot.app), if it is running on the phone (SOCKS proxy 127.0.0.1:9050). Everything from a .onion page also goes through Tor. Without Orbot, save the file from Tor Browser and choose it in "Image".
+- .onion is downloaded only through [Orbot](https://orbot.app), if it is running on the phone (SOCKS proxy 127.0.0.1:9050). Everything from a .onion page also goes through Tor. Without Orbot, save the file from Tor Browser and choose it in "File".
 - Addresses of the phone and the home network are not opened. For `http://` it asks first.
 
 ## Build

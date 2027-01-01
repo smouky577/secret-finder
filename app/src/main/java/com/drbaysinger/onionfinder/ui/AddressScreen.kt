@@ -1,20 +1,15 @@
 package com.drbaysinger.onionfinder.ui
 
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -32,7 +27,7 @@ import com.drbaysinger.onionfinder.onion.OnionResult
 
 private const val MAX_INPUT = 2000 // a huge paste must not freeze the screen
 
-/** The same colours in both tabs. */
+/** The same colours everywhere. */
 object StatusColors {
     val good = Color(0xFF7FD1A0)
     val warning = Color(0xFFF0BE6A)
@@ -41,10 +36,13 @@ object StatusColors {
 
 @Composable
 fun AddressScreen(input: String, onInput: (String) -> Unit, bulgarian: Boolean) {
-    val context = LocalContext.current
     val result = remember(input) { OnionAddress.check(input) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenTitle(
+            if (bulgarian) "Верен ли е .onion адресът?" else "Is the .onion address right?",
+            if (bulgarian) "Проверява за сгрешени и липсващи знаци. Не отваря сайта." else "Looks for wrong and missing characters. Does not open the site.",
+        )
         OutlinedTextField(
             value = input,
             onValueChange = { onInput(it.take(MAX_INPUT)) },
@@ -59,16 +57,7 @@ fun AddressScreen(input: String, onInput: (String) -> Unit, bulgarian: Boolean) 
                 imeAction = ImeAction.Done,
             ),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = {
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val pasted = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-                if (pasted != null) onInput(pasted.toString().take(MAX_INPUT))
-            }) { Text(if (bulgarian) "Постави" else "Paste") }
-            TextButton(onClick = { onInput("") }, enabled = input.isNotEmpty()) {
-                Text(if (bulgarian) "Изчисти" else "Clear")
-            }
-        }
+        PasteAndClear(input, bulgarian) { onInput(it.take(MAX_INPUT)) }
         if (result != null) ResultText(result, bulgarian)
     }
 }
