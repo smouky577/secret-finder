@@ -19,8 +19,8 @@ android {
         applicationId = "com.drbaysinger.onionfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "1.4"
+        versionCode = 35
+        versionName = "1.5"
     }
 
     signingConfigs {
