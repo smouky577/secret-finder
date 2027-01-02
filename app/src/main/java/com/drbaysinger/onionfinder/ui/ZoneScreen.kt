@@ -51,10 +51,10 @@ fun ZoneScreen(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: (Int, 
     BackHandler(onBack = onClose)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight) Row {
-            Column(Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) { Controls(shown, zone, bulgarian, onSize, onClose) }
+            Column(Modifier.width(250.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 16.dp)) { Controls(shown, zone, bulgarian, onSize, onClose) }
             Drawing(shown, zone, onZone, Modifier.weight(1f).fillMaxHeight())
         } else Column {
-            Column(Modifier.padding(horizontal = 12.dp)) { Controls(shown, zone, bulgarian, onSize, onClose) }
+            Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp)) { Controls(shown, zone, bulgarian, onSize, onClose) }
             Drawing(shown, zone, onZone, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -62,7 +62,6 @@ fun ZoneScreen(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: (Int, 
 
 @Composable
 private fun Controls(shown: ZoneImage, zone: Zone?, bulgarian: Boolean, onSize: (Int, Int) -> Unit, onClose: () -> Unit) {
-    BackButton(backText(bulgarian), onClick = onClose)
     val known = shown.width > 0 && shown.height > 0
     if (shown.bitmap == null) Hint(if (bulgarian) "Картинката липсва. Показана е само рамка с нейния размер." else "The image is missing. Only a frame with its size is shown.")
     if (!known) {

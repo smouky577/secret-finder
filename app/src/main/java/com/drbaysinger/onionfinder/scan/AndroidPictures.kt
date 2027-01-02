@@ -5,9 +5,13 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import com.drbaysinger.onionfinder.views.EyeView
+import com.drbaysinger.onionfinder.views.Turn
 import com.drbaysinger.onionfinder.views.apply
 import java.io.ByteArrayInputStream
 import java.io.IOException
+
+/** [reduced] is how many times smaller than the image it is. [transparency] tells whether the image can have any. */
+class EyePicture(val bitmap: Bitmap, val reduced: Int, val transparency: Boolean)
 
 object AndroidPictures : PictureReader {
     /** The colours of transparent pixels are kept, because something may be hidden under the transparency. */
@@ -35,25 +39,28 @@ object AndroidPictures : PictureReader {
     private const val EYE_SIDE = 8192 // more does not fit in the graphics memory of some phones
 
     /**
-     * The picture for [view], and how many times it was made smaller.
+     * The picture for [view], turned as in the gallery.
      * The decoder makes PNG smaller by leaving pixels out, not by mixing them, so the single bits stay real.
      */
-    fun eyeView(data: ByteArray, view: EyeView, tick: () -> Unit): Pair<Bitmap, Int>? = try {
+    fun eyeView(data: ByteArray, view: EyeView, tick: () -> Unit): EyePicture? = try {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, size)
         bitmap(data, EYE_PIXELS, EYE_SIDE)?.let { source ->
-            val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+            val turn = readExif(data).let { Turn(it?.rotationDegrees ?: 0, it?.isFlipped == true) }
+            val (width, height) = turn.size(source.width, source.height)
+            val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val strip = IntArray(source.width * STRIP)
             for (y in 0 until source.height step STRIP) {
                 tick()
                 val rows = minOf(STRIP, source.height - y)
                 source.getPixels(strip, 0, source.width, 0, y, source.width, rows)
                 view.apply(strip)
-                out.setPixels(strip, 0, source.width, 0, y, source.width, rows)
+                val part = turn.strip(strip, source.width, source.height, y, rows)
+                out.setPixels(part.pixels, 0, part.width, part.left, part.top, part.width, part.height)
             }
-            val reduced = Math.round(size.outWidth.toFloat() / source.width)
+            val picture = EyePicture(out, Math.round(size.outWidth.toFloat() / source.width), source.hasAlpha())
             source.recycle()
-            out to reduced
+            picture
         }
     } catch (_: OutOfMemoryError) {
         null
@@ -61,11 +68,13 @@ object AndroidPictures : PictureReader {
 
     private const val STRIP = 64
 
+    private fun readExif(data: ByteArray) = try { ExifInterface(ByteArrayInputStream(data)) } catch (_: IOException) { null } catch (_: RuntimeException) { null }
+
     /** As a browser shows it, turned by the EXIF data, and its real width and height. */
     fun asInBrowser(data: ByteArray): Triple<Bitmap, Int, Int>? = try {
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, size)
-        val exif = try { ExifInterface(ByteArrayInputStream(data)) } catch (_: IOException) { null }
+        val exif = readExif(data)
         val degrees = exif?.rotationDegrees ?: 0
         bitmap(data, BROWSER_PIXELS, EYE_SIDE)?.let { source ->
             val turn = Matrix().apply {

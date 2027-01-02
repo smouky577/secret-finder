@@ -1,10 +1,10 @@
 package com.drbaysinger.onionfinder.ui
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.drbaysinger.onionfinder.scan.AndroidPictures
+import com.drbaysinger.onionfinder.scan.EyePicture
 import com.drbaysinger.onionfinder.views.EyeView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,8 +14,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** [bitmap] is null while it is being made. [reduced] is how many times smaller than the image it is. */
-class EyeState(val view: EyeView, val bitmap: Bitmap?, val reduced: Int, val failed: Boolean = false)
+/** [picture] is null while it is being made. */
+class EyeState(val view: EyeView, val picture: EyePicture?, val failed: Boolean = false)
 
 /** The views of one image, the same in "File" and in "Link". */
 class EyeViewer(private val scope: CoroutineScope) {
@@ -27,18 +27,18 @@ class EyeViewer(private val scope: CoroutineScope) {
 
     fun open(image: ByteArray) {
         data = image
-        show(EyeView.Dark)
+        show(EyeView.Original)
     }
 
     fun show(view: EyeView) {
         val image = data ?: return
         // The old picture stays until the new one is ready.
-        eye = EyeState(view, eye?.bitmap, eye?.reduced ?: 1)
+        eye = EyeState(view, eye?.picture)
         val before = job
         job = scope.launch {
             before?.cancelAndJoin() // two large pictures at once may not fit in memory
             val made = withContext(Dispatchers.Default) { AndroidPictures.eyeView(image, view) { ensureActive() } }
-            eye = if (made == null) EyeState(view, null, 1, failed = true) else EyeState(view, made.first, made.second)
+            eye = EyeState(view, made, failed = made == null)
         }
     }
 

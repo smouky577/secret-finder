@@ -15,7 +15,7 @@
   - QR и баркодове, и с обърнати цветове
   - разкодира до 3 нива: base64, base32, hex, двоично, интервали и табове, Цезар, текст отзад напред
   - за всяка находка казва къде е, как е разкодирана и колко е сигурна
-  - изгледи за окото: всеки цветен канал, всеки бит и силно осветени тъмни места
+  - изгледи за окото: оригиналът, всеки цвят, прозрачността, всеки бит и силно осветени тъмни места
   - при HTML страница показва и картинките, вградени в кода ѝ
 - **Линк:** сваля страница, текстов файл или картинка (до 20 MB) и търси вътре:
   - във видимия и скрития текст, коментарите, всички атрибути, скриптовете, стиловете, `.js` и `.css` файловете от същия сайт и `data:` адресите
@@ -74,7 +74,7 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
   - QR codes and barcodes, also with inverted colours
   - decodes up to 3 levels: base64, base32, hex, binary, spaces and tabs, Caesar, reversed text
   - for every finding it says where it is, how it was decoded and how sure it is
-  - views for the eye: every colour channel, every bit and much brighter dark places
+  - views for the eye: the original, every colour, the transparency, every bit and much brighter dark places
   - for an HTML page it also lists the images written inside its code
 - **Link:** downloads a page, a text file or an image (up to 20 MB) and searches in it:
   - in the visible and hidden text, comments, all attributes, scripts, styles, the `.js` and `.css` files from the same site and `data:` addresses

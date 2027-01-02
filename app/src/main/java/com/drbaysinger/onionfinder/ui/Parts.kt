@@ -13,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,15 +23,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// РЕШЕНИЕ (2027-01-02): никъде няма бутон „← Назад“. Причина: триъгълникът на телефона прави същото. Всеки отворен екран има BackHandler.
 /** At the top of every section: what it does, in a few words and one sentence. */
 @Composable
-fun ScreenTitle(title: String, explain: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+fun ScreenTitle(title: String, explain: String?) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(title, Modifier.semantics { heading() }, color = HeaderColors.text, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
-    Hint(explain)
+    if (explain != null) Hint(explain)
 }
 
 @Composable
-fun Hint(text: String) = Text(text, color = HeaderColors.muted, fontSize = 14.sp, lineHeight = 20.sp)
+fun Hint(text: String, minLines: Int = 1) = Text(text, color = HeaderColors.muted, fontSize = 14.sp, lineHeight = 20.sp, minLines = minLines)
 
 /** The one thing to do on the screen. */
 @Composable
@@ -47,13 +47,6 @@ fun SideButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
     border = BorderStroke(1.dp, if (enabled) HeaderColors.accent.copy(alpha = 0.5f) else HeaderColors.surface),
     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
 ) { Text(text, fontSize = 14.sp, textAlign = TextAlign.Center) }
-
-/** In line with the title under it. */
-@Composable
-fun BackButton(text: String, enabled: Boolean = true, onClick: () -> Unit) =
-    TextButton(onClick, enabled = enabled, contentPadding = PaddingValues(vertical = 8.dp)) { Text(text) }
-
-fun backText(bulgarian: Boolean) = if (bulgarian) "← Назад" else "← Back"
 
 /** Under every field, always in the same place. */
 @Composable

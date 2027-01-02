@@ -278,16 +278,13 @@ private fun Result(hidden: Hidden, isHtml: Boolean, model: HideViewModel, bulgar
     BackHandler { if (!saving) model.back() }
     val verdict = model.verdict
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Column {
-                    BackButton(backText(bulgarian), !saving, model::back)
-                    val size = formatSize(hidden.additions.sumOf { it.bytes.size }, bulgarian)
-                    ScreenTitle(
-                        if (bulgarian) "Ето какво се добавя" else "This is what is added",
-                        (if (bulgarian) "Общо $size. Всичко останало е същото." else "$size in total. Everything else is the same.") + if (model.method == HideMethod.WHITESPACE) (if (bulgarian) " · е интервал, → е таб." else " · is a space, → is a tab.") else "",
-                    )
-                }
+                val size = formatSize(hidden.additions.sumOf { it.bytes.size }, bulgarian)
+                ScreenTitle(
+                    if (bulgarian) "Ето какво се добавя" else "This is what is added",
+                    (if (bulgarian) "Общо $size. Всичко останало е същото." else "$size in total. Everything else is the same.") + if (model.method == HideMethod.WHITESPACE) (if (bulgarian) " · е интервал, → е таб." else " · is a space, → is a tab.") else "",
+                )
             }
             items(hidden.additions) { added ->
                 Column(Modifier.fillMaxWidth().background(HeaderColors.surface, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -358,10 +355,9 @@ private fun <T : PageElement> ElementList(title: String, explain: String, all: L
     BackHandler(onBack = onClose)
     var filter by rememberSaveable { mutableStateOf("") }
     val shown = remember(all, filter) { if (filter.isBlank()) all else all.filter { it.label.contains(filter.trim(), ignoreCase = true) } }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
             Column {
-                BackButton(backText(bulgarian), onClick = onClose)
                 ScreenTitle(title, explain)
                 OutlinedTextField(
                     value = filter,
