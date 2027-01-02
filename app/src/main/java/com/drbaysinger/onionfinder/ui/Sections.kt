@@ -5,11 +5,13 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -27,9 +29,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drbaysinger.onionfinder.R
@@ -61,24 +65,31 @@ fun SectionsBelow(current: Section, bulgarian: Boolean, onChoose: (Section) -> U
     }
 }
 
-/** In landscape the height is little, so the sections are on the left. */
+/** In landscape the height is little, so the sections are on the left. With a large text size of the phone they stand closer, so that all are seen. */
 @Composable
 fun SectionsAside(current: Section, bulgarian: Boolean, onChoose: (Section) -> Unit) =
-    Column(Modifier.width(88.dp).fillMaxHeight().verticalScroll(rememberScrollState()).selectableGroup(), Arrangement.Center) {
-        for (section in Section.entries) SectionButton(section, section == current, bulgarian, Modifier.fillMaxWidth()) { onChoose(section) }
+    BoxWithConstraints(Modifier.width(88.dp).fillMaxHeight()) {
+        val own = 30.dp + with(LocalDensity.current) { titleHeight.toDp() }
+        val space = ((maxHeight / Section.entries.size - own) / 2).coerceIn(0.dp, usualSpace)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).selectableGroup(), Arrangement.Center) {
+            for (section in Section.entries) SectionButton(section, section == current, bulgarian, Modifier.fillMaxWidth(), space) { onChoose(section) }
+        }
     }
 
+private val usualSpace = 7.dp
+private val titleHeight = 16.sp
+
 @Composable
-private fun SectionButton(section: Section, selected: Boolean, bulgarian: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun SectionButton(section: Section, selected: Boolean, bulgarian: Boolean, modifier: Modifier, space: Dp = usualSpace, onClick: () -> Unit) {
     val color = if (selected) HeaderColors.accent else HeaderColors.muted
     Column(
-        modifier.selectable(selected, role = Role.Tab, onClick = onClick).padding(vertical = 7.dp),
+        modifier.selectable(selected, role = Role.Tab, onClick = onClick).padding(vertical = space),
         Arrangement.spacedBy(2.dp),
         Alignment.CenterHorizontally,
     ) {
         Box(Modifier.background(if (selected) HeaderColors.surface else HeaderColors.background, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 2.dp)) {
             Icon(painterResource(section.icon), null, Modifier.size(24.dp), color)
         }
-        Text(section.title(bulgarian), color = color, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false)
+        Text(section.title(bulgarian), color = color, fontSize = 12.sp, lineHeight = titleHeight, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false)
     }
 }

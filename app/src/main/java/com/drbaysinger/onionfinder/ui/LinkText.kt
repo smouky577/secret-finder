@@ -38,6 +38,11 @@ fun summary(findings: List<Finding>, bulgarian: Boolean): String = when {
     findings.isEmpty() ->
         if (bulgarian) "Не намерих нищо с тези проверки. Може да има нещо, скрито с парола или по друг начин."
         else "I found nothing with these checks. There may be something hidden with a password or in another way."
+    findings.any { it.locked != null } -> {
+        val rest = findings.filter { it.locked == null }
+        val locked = if (bulgarian) "Може да има скрито съобщение, заключено с парола." else "There may be a hidden message, locked with a password."
+        if (rest.all { it.certainty == Certainty.POSSIBLE }) locked else "${summary(rest, bulgarian)}. $locked"
+    }
     findings.all { it.certainty == Certainty.POSSIBLE } ->
         if (bulgarian) "Не намерих нищо сигурно или вероятно. Може да има нещо, скрито с парола или по друг начин."
         else "I found nothing sure or probable. There may be something hidden with a password or in another way."

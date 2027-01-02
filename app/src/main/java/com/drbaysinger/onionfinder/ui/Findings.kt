@@ -87,7 +87,13 @@ fun LazyListScope.findings(all: List<Finding>, bulgarian: Boolean, folds: Folds,
             SideButton(if (folds.probable) (if (bulgarian) "Покажи само първите $FIRST_PROBABLE" else "Show only the first $FIRST_PROBABLE") else if (bulgarian) "Покажи още $rest" else "Show $rest more", Modifier.fillMaxWidth()) { folds.probable = !folds.probable }
         }
     }
-    groups[Certainty.POSSIBLE]?.let { possible ->
+    // Never folded: otherwise it looks as if nothing was found.
+    val (locked, possible) = groups[Certainty.POSSIBLE].orEmpty().partition { it.locked != null }
+    if (locked.isNotEmpty()) {
+        item { GroupTitle(if (bulgarian) "Може би заключено с парола" else "Maybe locked with a password", locked.size, StatusColors.warning) }
+        items(locked) { LockedCard(it, bulgarian) }
+    }
+    if (possible.isNotEmpty()) {
         item { GroupTitle(title(Certainty.POSSIBLE, bulgarian), possible.size, color(Certainty.POSSIBLE), folds.possible, bulgarian) { folds.possible = !folds.possible } }
         if (folds.possible) {
             items(possible.take(MAX_POSSIBLE)) { FindingCard(it, bulgarian, onSave, onSearch) }
@@ -132,6 +138,15 @@ fun Card(content: @Composable () -> Unit) = Column(
     Modifier.fillMaxWidth().background(HeaderColors.surface, RoundedCornerShape(12.dp)).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) { content() }
+
+/** Does not say which program hid it: that cannot be known. */
+@Composable
+private fun LockedCard(finding: Finding, bulgarian: Boolean) = Card {
+    val size = formatSize(finding.locked ?: 0, bulgarian)
+    Text(if (bulgarian) "Прилича на скрито съобщение, около $size" else "Looks like a hidden message, about $size", color = HeaderColors.text, fontSize = 15.sp)
+    Hint(if (bulgarian) "Не се чете без паролата. Понякога и обикновена снимка изглежда така." else "It cannot be read without the password. Sometimes an ordinary photo looks like this too.")
+    Column(Modifier.padding(bottom = 8.dp)) { Hint((if (bulgarian) "Къде: " else "Where: ") + describe(finding.place, bulgarian)) }
+}
 
 /** Everything found is plain text: links do not open by a tap on them, files can only be saved. */
 @Composable

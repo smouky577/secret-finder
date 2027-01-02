@@ -64,6 +64,39 @@ class PixelSearchTest {
         }
     }
 
+    /** 16 random bytes and the length of the locked part, and the locked part is scattered over the other pixels. */
+    private fun lock(image: BufferedImage, length: Int, salt: ByteArray = random.nextBytes(16)) {
+        hide(image, PixelOrder("RGB", false, false), salt + ByteArray(4) { (length ushr (24 - it * 8)).toByte() })
+        repeat(length * 8) { val x = random.nextInt(image.width); val y = 1 + random.nextInt(image.height - 1); image.setRGB(x, y, image.getRGB(x, y) xor (1 shl 8 * random.nextInt(3))) }
+    }
+
+    @Test
+    fun messageLockedWithPassword() {
+        for (type in listOf(BufferedImage.TYPE_INT_RGB, BufferedImage.TYPE_INT_ARGB)) for (length in listOf(29, 42, 728)) {
+            val image = photo(type).also { lock(it, length) }
+            val locked = scan(JdkReader.write(image, "png")).findings.single { it.locked != null }
+            assertEquals(length - 28, locked.locked)
+            assertEquals(Certainty.POSSIBLE, locked.certainty)
+        }
+    }
+
+    @Test
+    fun notEverythingIsLocked() {
+        fun locked(image: BufferedImage, format: String = "png") = scan(JdkReader.write(image, format)).findings.any { it.locked != null }
+        fun photo() = photo(BufferedImage.TYPE_INT_RGB)
+        assertTrue(locked(photo().also { lock(it, 100) }))
+        // Nothing fits in so few bytes, and more than the image can hold is not a length.
+        for (length in listOf(0, 28, photo().run { width * height * 3 / 8 }, -1)) assertTrue("$length", !locked(photo().also { hide(it, PixelOrder("RGB", false, false), random.nextBytes(16) + ByteArray(4) { i -> (length ushr (24 - i * 8)).toByte() }) }))
+        // The first bytes are always random there.
+        assertTrue(!locked(photo().also { lock(it, 100, ByteArray(16)) }))
+        assertTrue(!locked(photo().also { lock(it, 100, ByteArray(16) { i -> intArrayOf(0x92, 0x49, 0x24)[i % 3].toByte() }) }))
+        // Only PNG is searched for it.
+        assertTrue(!locked(photo().also { lock(it, 100) }, "bmp"))
+        repeat(200) { assertTrue(!locked(photo(BufferedImage.TYPE_INT_RGB, 64, 48))) }
+        assertTrue(!locked(BufferedImage(200, 100, BufferedImage.TYPE_INT_RGB)))
+        assertTrue(!locked(BufferedImage(7, 5, BufferedImage.TYPE_INT_RGB)))
+    }
+
     @Test
     fun textAndCodesInTheLowestBit() {
         val order = PixelOrder("RGB", false, false)
@@ -205,10 +238,10 @@ class PixelSearchTest {
             val png = JdkReader.write(BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also { it.createGraphics().drawImage(image, 0, 0, w, h, null) }, "png")
             val time = System.nanoTime()
             val report = scan(png)
-            "${file.name} ${w}x$h ${(System.nanoTime() - time) / 1_000_000} ms ${report.pixels} ${report.findings.map { "${it.certainty} ${it.place} ${it.steps} ${it.value.take(60)}" }}"
+            "${file.name} ${w}x$h ${(System.nanoTime() - time) / 1_000_000} ms ${report.pixels} ${report.findings.map { "${it.certainty} ${it.place} ${it.steps} ${it.value.take(60)}" + if (it.locked != null) " locked" else "" }}"
         }.toList().joinToString("\n")
         File(System.getProperty("samples")!!).apply { mkdirs() }.resolve("photos-png.txt").writeText(log)
-        assertTrue(log, "SURE" !in log && "PROBABLE" !in log)
+        assertTrue(log, "SURE" !in log && "PROBABLE" !in log && "locked" !in log)
     }
 
     @Test

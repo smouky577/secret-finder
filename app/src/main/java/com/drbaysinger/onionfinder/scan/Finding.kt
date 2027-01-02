@@ -22,7 +22,10 @@ class FoundBytes(val source: ByteArray, val start: Int, val end: Int, val type: 
     val size get() = end - start
 }
 
-/** Exactly one of [bytes] and [value] matters: [value] is empty for a found file. */
+/**
+ * Exactly one of [bytes], [locked] and [value] matters: [value] is empty for the other two.
+ * [locked] is how many bytes are probably hidden with a password, see [LockedMessage].
+ */
 class Finding(
     val certainty: Certainty,
     val value: String,
@@ -31,8 +34,9 @@ class Finding(
     val onion: OnionCheck? = null,
     val isLink: Boolean = false,
     val bytes: FoundBytes? = null,
+    val locked: Int? = null,
 ) {
-    fun inFile(file: String) = Finding(certainty, value, place.copy(file = file), steps, onion, isLink, bytes)
+    fun inFile(file: String) = Finding(certainty, value, place.copy(file = file), steps, onion, isLink, bytes, locked)
 
     /** Right addresses first, then the other addresses, links, texts and files. */
     companion object {

@@ -72,6 +72,9 @@ object FileScanner {
             }
             if (planes != null) {
                 pixels = PixelCheck.DONE
+                if (type == FileType.PNG) LockedMessage.size(data, planes)?.let { size ->
+                    search.add("locked", Finding(Certainty.POSSIBLE, "", Place(PlaceKind.PIXELS, pixels = PixelOrder("RGB", byColumns = false, lowFirst = false)), emptyList(), locked = size))
+                }
                 PixelSearch.search(planes, search) { part -> percent = filePart + (part * pixelPart).toInt(); progress(percent) }
             }
         }

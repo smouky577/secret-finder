@@ -12,6 +12,7 @@
 - **Файл:** търси адреси, линкове, текст и файлове, скрити в картинка, запазена HTML страница или текстов файл (до 50 MB):
   - в метаданните (EXIF, XMP, коментари), след края на картинката и между данните
   - в най-младшия бит на пикселите (LSB), в 24 комбинации, при PNG, BMP и WebP без загуба
+  - казва, когато в PNG може да има съобщение, заключено с парола; не може да го прочете и понякога греши
   - QR и баркодове, и с обърнати цветове
   - разкодира до 3 нива: base64, base32, hex, двоично, интервали и табове, Цезар, текст отзад напред
   - за всяка находка казва къде е, как е разкодирана и колко е сигурна
@@ -71,6 +72,7 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
 - **File:** searches for addresses, links, text and files hidden in an image, a saved HTML page or a text file (up to 50 MB):
   - in the metadata (EXIF, XMP, comments), after the end of the image and among the data
   - in the lowest bit of the pixels (LSB), in 24 combinations, for PNG, BMP and lossless WebP
+  - tells when a PNG may hold a message locked with a password; it cannot read it, and it is sometimes wrong
   - QR codes and barcodes, also with inverted colours
   - decodes up to 3 levels: base64, base32, hex, binary, spaces and tabs, Caesar, reversed text
   - for every finding it says where it is, how it was decoded and how sure it is

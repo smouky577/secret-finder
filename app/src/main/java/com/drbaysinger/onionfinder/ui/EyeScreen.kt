@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -163,9 +164,11 @@ private fun Choice(text: String, selected: Boolean, modifier: Modifier, height: 
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text, Modifier.clearAndSetSemantics {},
+            text, Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
             color = if (selected) HeaderColors.background else if (enabled) HeaderColors.accent else HeaderColors.muted.copy(alpha = 0.5f),
-            fontSize = 13.sp, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
+            letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
+            // With a large display size of the phone the long words do not fit.
+            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
         )
     }
 }
