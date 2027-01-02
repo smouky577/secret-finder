@@ -1,6 +1,5 @@
 package com.drbaysinger.onionfinder.page
 
-import com.drbaysinger.onionfinder.decode.Decoders
 import com.drbaysinger.onionfinder.net.Fetcher
 import com.drbaysinger.onionfinder.scan.Certainty
 import com.drbaysinger.onionfinder.scan.FileScanner
@@ -67,8 +66,8 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
         }
 
         // First the spaces and tabs, exactly as they came.
-        whitespace(source, "", search)
-        for (file in files) whitespace(file.text, file.name, search)
+        search.searchWhitespace(source)
+        for (file in files) search.searchWhitespace(file.text, file.name)
         percent = 10
 
         val clean = withoutData(source)
@@ -119,18 +118,6 @@ class Page private constructor(private val source: String, val isHtml: Boolean, 
             links += Fetcher.parse(link.value)?.newBuilder()?.fragment(null)?.build()?.toString() ?: continue
         }
         return PageReport(isHtml, (findings + inData).sortedWith(Finding.order), links.toList(), images(files), embedded, limited || search.limited)
-    }
-
-    private fun whitespace(text: String, file: String, search: TextSearch) {
-        for (onlyEnds in listOf(true, false)) {
-            val place = Place(if (onlyEnds) PlaceKind.WHITESPACE_ENDS else PlaceKind.WHITESPACE_ALL, file = file)
-            Decoders.whitespaceBits(text, onlyEnds) { step, bytes ->
-                val whole = TextBytes.decode(bytes) ?: TextBytes.decodeBeginning(bytes)
-                if (whole != null) { if (whole.trim().length >= TextBytes.MIN_LENGTH) search.search(whole, place, Trust.DECODED, listOf(step)) }
-                // The text may stand between ordinary spaces: only what is clear counts.
-                else TextBytes.find(bytes, 0, bytes.size, {}) { search.search(it.text, place, Trust.PICTURE, listOf(step)) }
-            }
-        }
     }
 
     private fun attributes(document: Document, search: TextSearch, withoutData: (String) -> String) {

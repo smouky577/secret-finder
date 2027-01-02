@@ -41,6 +41,7 @@ import com.drbaysinger.onionfinder.R
 // РЕШЕНИЕ (2027-01-01): избрано „Файл“ вместо „Картинка“. Причина: там се избират и текст, и HTML страница.
 enum class Section(@DrawableRes val icon: Int, private val bg: String, private val en: String) {
     CHECK(R.drawable.ic_check, "Провери", "Check"),
+    TEXT(R.drawable.ic_text, "Текст", "Text"),
     FILE(R.drawable.ic_file, "Файл", "File"),
     LINK(R.drawable.ic_link, "Линк", "Link"),
     HIDE(R.drawable.ic_hide, "Скрий", "Hide");
@@ -65,22 +66,25 @@ fun SectionsBelow(current: Section, bulgarian: Boolean, onChoose: (Section) -> U
     }
 }
 
-/** In landscape the height is little, so the sections are on the left. With a large text size of the phone they stand closer, so that all are seen. */
+/** In landscape the height is little, so the sections are on the left. With a large text size of the phone they stand closer and the icons are smaller, so that all are seen. */
 @Composable
 fun SectionsAside(current: Section, bulgarian: Boolean, onChoose: (Section) -> Unit) =
     BoxWithConstraints(Modifier.width(88.dp).fillMaxHeight()) {
-        val own = 30.dp + with(LocalDensity.current) { titleHeight.toDp() }
-        val space = ((maxHeight / Section.entries.size - own) / 2).coerceIn(0.dp, usualSpace)
+        // For the icon and the space. 6 dp are around the icon and under it.
+        val free = maxHeight / Section.entries.size - with(LocalDensity.current) { titleHeight.toDp() } - 6.dp
+        val icon = free.coerceIn(16.dp, usualIcon)
+        val space = ((free - icon) / 2).coerceIn(0.dp, usualSpace)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).selectableGroup(), Arrangement.Center) {
-            for (section in Section.entries) SectionButton(section, section == current, bulgarian, Modifier.fillMaxWidth(), space) { onChoose(section) }
+            for (section in Section.entries) SectionButton(section, section == current, bulgarian, Modifier.fillMaxWidth(), space, icon) { onChoose(section) }
         }
     }
 
 private val usualSpace = 7.dp
+private val usualIcon = 24.dp
 private val titleHeight = 16.sp
 
 @Composable
-private fun SectionButton(section: Section, selected: Boolean, bulgarian: Boolean, modifier: Modifier, space: Dp = usualSpace, onClick: () -> Unit) {
+private fun SectionButton(section: Section, selected: Boolean, bulgarian: Boolean, modifier: Modifier, space: Dp = usualSpace, icon: Dp = usualIcon, onClick: () -> Unit) {
     val color = if (selected) HeaderColors.accent else HeaderColors.muted
     Column(
         modifier.selectable(selected, role = Role.Tab, onClick = onClick).padding(vertical = space),
@@ -88,8 +92,8 @@ private fun SectionButton(section: Section, selected: Boolean, bulgarian: Boolea
         Alignment.CenterHorizontally,
     ) {
         Box(Modifier.background(if (selected) HeaderColors.surface else HeaderColors.background, RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 2.dp)) {
-            Icon(painterResource(section.icon), null, Modifier.size(24.dp), color)
+            Icon(painterResource(section.icon), null, Modifier.size(icon), color)
         }
-        Text(section.title(bulgarian), color = color, fontSize = 12.sp, lineHeight = titleHeight, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false)
+        Text(section.title(bulgarian), color = color, fontSize = 12.sp, lineHeight = titleHeight, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false)
     }
 }

@@ -35,8 +35,14 @@ enum class Trust {
     DECODED,
 }
 
-/** Looks for addresses, links and text, and decodes up to [MAX_DEPTH] levels. The first place where something is found is kept. */
-class TextSearch(private val tick: () -> Unit) {
+/**
+ * Looks for addresses, links and text, and decodes up to [MAX_DEPTH] levels. The first place where something is found is kept.
+ * [pasted] is for one text that a person suspects: there are more ways, and less is needed for a clear text.
+ */
+// РЕШЕНИЕ (2027-01-02): новите начини (десетично, URL, HTML, Морз, ROT47, Атбаш) са само за поставен текст. Причина: във „Файл“ и „Линк“ ще дават фалшиви находки.
+class TextSearch(private val pasted: Boolean = false, private val tick: () -> Unit) {
+    private val clear = if (pasted) Language.NORMAL else Language.STRICT
+    private val minimum = if (pasted) 4 else TextBytes.MIN_LENGTH
     private val found = LinkedHashMap<String, Finding>()
     private val counts = HashMap<Certainty, Int>()
     private val visited = HashSet<String>()
@@ -75,6 +81,7 @@ class TextSearch(private val tick: () -> Unit) {
 
         if (steps.size < MAX_DEPTH) {
             strong = decodeBytes(text, place, steps) or strong
+            if (pasted) strong = replaceCodes(text, place, steps) or strong
             if (!transforms) Unit
             else if (text.length > MAX_TRANSFORMED) limited = true
             else {
@@ -83,7 +90,7 @@ class TextSearch(private val tick: () -> Unit) {
         }
 
         val shown = text.trim()
-        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD || trust == Trust.HIDDEN || trust == Trust.CODE) 1 else TextBytes.MIN_LENGTH)) return strong
+        if (shown.length < (if (trust == Trust.FIELD || trust == Trust.TECHNICAL_FIELD || trust == Trust.HIDDEN || trust == Trust.CODE) 1 else minimum)) return strong
         if (trust == Trust.CODE) {
             if (!isOnlyLink(shown)) addText(shown, Certainty.SURE, place, steps)
             return true
@@ -107,7 +114,11 @@ class TextSearch(private val tick: () -> Unit) {
     private fun transform(text: String, place: Place, steps: List<Step>): Boolean {
         var strong = false
         val last = steps.lastOrNull()
-        if (last !is Step.Caesar && last != Step.Reverse) strong = transformed(Decoders.reverse(text), place, steps + Step.Reverse) or strong
+        if (last?.isTurn != true) {
+            strong = transformed(Decoders.reverse(text), place, steps + Step.Reverse) or strong
+            if (pasted && text.any { it in '!'..'~' }) strong = transformed(Decoders.rot47(text), place, steps + Step.Rot47) or strong
+            if (pasted && text.any { it in 'a'..'z' || it in 'A'..'Z' }) strong = transformed(Decoders.atbash(text), place, steps + Step.Atbash) or strong
+        }
         if (last !is Step.Caesar && text.any { it in 'a'..'z' || it in 'A'..'Z' }) strong = allShifts(text, place, steps) or strong
         return strong
     }
@@ -119,7 +130,7 @@ class TextSearch(private val tick: () -> Unit) {
             if (steps.last() == Step.Reverse) strong = allShifts(text, place, steps) or strong
         }
         // A palindrome or a text that is already clear is not "decoded".
-        if (Language.isMeaningful(text, Language.STRICT)) {
+        if (Language.isMeaningful(text, clear)) {
             addText(text.trim(), Certainty.PROBABLE, place, steps)
             strong = true
         }
@@ -130,7 +141,7 @@ class TextSearch(private val tick: () -> Unit) {
         if (steps.size >= MAX_DEPTH) return false
         var strong = false
         var best = 0
-        var bestScore = maxOf(Language.STRICT, Language.score(text) + 0.01)
+        var bestScore = maxOf(clear, Language.score(text) + 0.01)
         for (shift in 1..25) {
             tick()
             val moved = Decoders.caesar(text, shift)
@@ -147,10 +158,34 @@ class TextSearch(private val tick: () -> Unit) {
         return strong
     }
 
+    /** Codes that stand for single letters. A few "&amp;" or "%20" are ordinary, so then only addresses, links and deeper codes count. */
+    private fun replaceCodes(text: String, place: Place, steps: List<Step>): Boolean {
+        var strong = false
+        for (way in listOf(Way.URL, Way.HTML, Way.MORSE)) {
+            val decoded = (Ways.decode(way, text) as? Decoded.Text)?.text ?: continue
+            val enough = way == Way.MORSE || Ways.hiddenLetters(way, text, decoded) >= 2
+            strong = explore(decoded, place, steps + way.step(), if (enough) Trust.FIELD else Trust.NONE) or strong
+        }
+        return strong
+    }
+
+    /** All spaces and tabs as bits, and only the ones at the ends of the lines. */
+    fun searchWhitespace(text: String, file: String = "") {
+        for (onlyEnds in listOf(true, false)) {
+            val place = Place(if (onlyEnds) PlaceKind.WHITESPACE_ENDS else PlaceKind.WHITESPACE_ALL, file = file)
+            Decoders.whitespaceBits(text, onlyEnds) { step, bytes ->
+                val whole = TextBytes.decode(bytes) ?: TextBytes.decodeBeginning(bytes)
+                if (whole != null) { if (whole.trim().length >= TextBytes.MIN_LENGTH) search(whole, place, Trust.DECODED, listOf(step)) }
+                // The text may stand between ordinary spaces: only what is clear counts.
+                else TextBytes.find(bytes, 0, bytes.size, {}) { search(it.text, place, Trust.PICTURE, listOf(step)) }
+            }
+        }
+    }
+
     private fun decodeBytes(text: String, place: Place, steps: List<Step>): Boolean {
         var strong = false
-        val afterTransform = steps.lastOrNull().let { it is Step.Caesar || it == Step.Reverse }
-        Decoders.toBytes(text) { step, bytes ->
+        val afterTransform = steps.lastOrNull()?.isTurn == true
+        Decoders.toBytes(text, pasted) { step, bytes ->
             tick()
             val decoded = (TextBytes.decode(bytes) ?: TextBytes.decodeBeginning(bytes))?.trim('\u0000')
             if (decoded == null) {
@@ -169,8 +204,8 @@ class TextSearch(private val tick: () -> Unit) {
     /** A short ordinary word is sometimes valid base64 of a few readable characters. */
     private fun isNotChance(text: String, afterTransform: Boolean): Boolean {
         val length = text.trim().length
-        if (length < TextBytes.MIN_LENGTH || isRepeated(text)) return false
-        if (Language.isMeaningful(text, Language.STRICT)) return true
+        if (length < minimum || isRepeated(text)) return false
+        if (Language.isMeaningful(text, clear)) return true
         return if (afterTransform) length >= 16 else length >= 12 || looksReadable(text)
     }
 

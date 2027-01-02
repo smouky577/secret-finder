@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +37,9 @@ private val colors = darkColorScheme(
 fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
     var section by rememberSaveable { mutableStateOf(Section.CHECK) }
     val links: LinkViewModel = viewModel()
+    val texts: TextViewModel = viewModel()
+    // So that Back from "Text" returns to the same place among the findings.
+    val places = rememberSaveableStateHolder()
     var address by rememberSaveable { mutableStateOf("") }
     var about by rememberSaveable { mutableStateOf(false) }
     val landscape = isLandscape()
@@ -43,19 +47,33 @@ fun OnionFinderApp(bulgarian: Boolean, onToggleLanguage: () -> Unit) {
     MaterialTheme(colorScheme = colors) {
         Column(Modifier.fillMaxSize().background(HeaderColors.background).safeDrawingPadding()) {
             TopBar(stringResource(R.string.app_name), bulgarian, onToggleLanguage) { about = true }
+            val choose = { next: Section ->
+                if (next != section) texts.forgetFrom()
+                section = next
+            }
             Row(Modifier.weight(1f)) {
-                if (landscape) SectionsAside(section, bulgarian) { section = it }
+                if (landscape) SectionsAside(section, bulgarian, choose)
                 Box(Modifier.weight(1f)) {
-                    val search = { link: String -> links.open(link); section = Section.LINK }
-                    when (section) {
-                        Section.CHECK -> Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AddressScreen(address, { address = it }, bulgarian) }
-                        Section.FILE -> ImageScreen(bulgarian, search)
-                        Section.LINK -> LinkScreen(bulgarian, links)
-                        Section.HIDE -> HideScreen(bulgarian)
+                    val search = { link: String ->
+                        links.open(link)
+                        // The new results begin from the top.
+                        places.removeState(Section.LINK)
+                        section = Section.LINK
                     }
+                    val tryFound = { text: String ->
+                        texts.tryFound(text, section)
+                        section = Section.TEXT
+                    }
+                    places.SaveableStateProvider(section) { when (section) {
+                        Section.CHECK -> Box(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { AddressScreen(address, { address = it }, bulgarian) }
+                        Section.TEXT -> TextScreen(bulgarian, texts, search) { section = it }
+                        Section.FILE -> ImageScreen(bulgarian, search, tryFound)
+                        Section.LINK -> LinkScreen(bulgarian, links, tryFound)
+                        Section.HIDE -> HideScreen(bulgarian)
+                    } }
                 }
             }
-            if (!landscape && !isTyping()) SectionsBelow(section, bulgarian) { section = it }
+            if (!landscape && !isTyping()) SectionsBelow(section, bulgarian, choose)
         }
     }
     // Outside the theme on purpose: its taller lines make the window cover the app name in landscape.

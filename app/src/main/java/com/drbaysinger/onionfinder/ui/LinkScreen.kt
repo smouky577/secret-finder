@@ -38,7 +38,7 @@ import com.drbaysinger.onionfinder.page.Stage
 private const val MAX_INPUT = 4000
 
 @Composable
-fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
+fun LinkScreen(bulgarian: Boolean, model: LinkViewModel, onTry: (String) -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val save = rememberFoundSaver(bulgarian)
@@ -113,7 +113,7 @@ fun LinkScreen(bulgarian: Boolean, model: LinkViewModel) {
         }
         // Links from a page that came through Tor are also opened through Tor.
         val search = { link: String -> open(link, result.viaTor) }
-        findings(model.findings, bulgarian, folds, { save(it, it.place.file.ifEmpty { LinkSearch.nameOf(result.url) }) }, search)
+        findings(model.findings, bulgarian, folds, { save(it, it.place.file.ifEmpty { LinkSearch.nameOf(result.url) }) }, search, onTry)
         val images = result.page?.images.orEmpty()
         val embedded = result.page?.embedded.orEmpty()
         if (images.isNotEmpty() || embedded.isNotEmpty()) {

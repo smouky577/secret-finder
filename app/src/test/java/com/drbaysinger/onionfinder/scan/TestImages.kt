@@ -1,5 +1,6 @@
 package com.drbaysinger.onionfinder.scan
 
+import com.drbaysinger.onionfinder.decode.Decoders
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
@@ -7,6 +8,8 @@ import java.util.zip.CRC32
 import java.util.zip.Deflater
 import javax.imageio.ImageIO
 import kotlin.random.Random
+
+fun encodeCaesar(text: String, shift: Int) = Decoders.caesar(text, 26 - shift)
 
 /** Real images from the encoders in the JDK, with things hidden in them. */
 object TestImages {

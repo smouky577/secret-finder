@@ -1,6 +1,6 @@
 # Secret Finder
 
-Приложение за Android, което проверява .onion адреси и търси скрити адреси, линкове и текст в картинки, страници и текстови файлове. Може и да скрие адрес или текст в страница.
+Приложение за Android, което проверява .onion адреси и търси скрити адреси, линкове и текст в картинки, страници и текстови файлове. Разкодира и странен текст, който поставиш. Може и да скрие адрес или текст в страница.
 
 ## Свали приложението
 
@@ -9,6 +9,11 @@
 ## Какво прави
 
 - **Провери:** казва дали един .onion адрес (V3) е цял и без грешка. Показва колко знака липсват и кой знак не е позволен. Не проверява дали сайтът работи.
+- **Текст:** поставяш странен текст (до 20 000 знака) и виждаш какво пише в него:
+  - „Разкодирай“ пробва всичко само, до 3 нива: base64, base32, hex, двоично, десетични кодове, URL, HTML кодове, Морз, интервали и табове, Цезар, ROT47, Атбаш, текст отзад напред
+  - „Опитай сам“ разкодира стъпка по стъпка; при Цезар предлага числото, при което излизат познати думи
+  - Морз, Цезар и Атбаш са само за латиница
+  - нищо не се пуска и не се праща
 - **Файл:** търси адреси, линкове, текст и файлове, скрити в картинка, запазена HTML страница или текстов файл (до 50 MB):
   - в метаданните (EXIF, XMP, коментари), след края на картинката и между данните
   - в най-младшия бит на пикселите (LSB), в 24 комбинации, при PNG, BMP и WebP без загуба
@@ -16,6 +21,7 @@
   - QR и баркодове, и с обърнати цветове
   - разкодира до 3 нива: base64, base32, hex, двоично, интервали и табове, Цезар, текст отзад напред
   - за всяка находка казва къде е, как е разкодирана и колко е сигурна
+  - намерен текст се отваря в „Текст“ с бутона „Опитай сам“, също и в „Линк“
   - изгледи за окото: оригиналът, всеки цвят, прозрачността, всеки бит и силно осветени тъмни места
   - при HTML страница показва и картинките, вградени в кода ѝ
 - **Линк:** сваля страница, текстов файл или картинка (до 20 MB) и търси вътре:
@@ -60,7 +66,7 @@ GPL-3.0, виж [LICENSE](LICENSE).
 
 # Secret Finder
 
-An Android app that checks .onion addresses and searches images, pages and text files for hidden addresses, links and text. It can also hide an address or a text in a page.
+An Android app that checks .onion addresses and searches images, pages and text files for hidden addresses, links and text. It also decodes a strange text that you paste. It can also hide an address or a text in a page.
 
 ## Download the app
 
@@ -69,6 +75,11 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
 ## What it does
 
 - **Check:** tells whether a .onion address (V3) is complete and free of mistakes. Shows how many characters are missing and which character is not allowed. It does not check whether the site works.
+- **Text:** you paste a strange text (up to 20,000 characters) and see what it says:
+  - "Decode" tries everything by itself, up to 3 levels: base64, base32, hex, binary, decimal codes, URL, HTML codes, Morse, spaces and tabs, Caesar, ROT47, Atbash, reversed text
+  - "Try it yourself" decodes step by step; for Caesar it suggests the number that gives known words
+  - Morse, Caesar and Atbash are only for Latin letters
+  - nothing is run or sent
 - **File:** searches for addresses, links, text and files hidden in an image, a saved HTML page or a text file (up to 50 MB):
   - in the metadata (EXIF, XMP, comments), after the end of the image and among the data
   - in the lowest bit of the pixels (LSB), in 24 combinations, for PNG, BMP and lossless WebP
@@ -76,6 +87,7 @@ The ready file is in [Releases](https://github.com/smouky577/secret-finder/relea
   - QR codes and barcodes, also with inverted colours
   - decodes up to 3 levels: base64, base32, hex, binary, spaces and tabs, Caesar, reversed text
   - for every finding it says where it is, how it was decoded and how sure it is
+  - a found text opens in "Text" with the button "Try it yourself", also in "Link"
   - views for the eye: the original, every colour, the transparency, every bit and much brighter dark places
   - for an HTML page it also lists the images written inside its code
 - **Link:** downloads a page, a text file or an image (up to 20 MB) and searches in it:

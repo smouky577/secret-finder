@@ -11,6 +11,17 @@ sealed interface Step {
     /** [shift] is how many letters forward the hidden text was moved. */
     data class Caesar(val shift: Int) : Step
     data object Reverse : Step
+
+    // Only for a pasted text. In files and pages they would give many wrong findings.
+    data object Decimal : Step
+    data object Url : Step
+    data object Html : Step
+    data object Morse : Step
+    data object Rot47 : Step
+    data object Atbash : Step
+
+    /** Every text can be turned like this, so only a clear result counts. */
+    val isTurn get() = this is Caesar || this == Reverse || this == Rot47 || this == Atbash
 }
 
 object Decoders {
@@ -28,9 +39,16 @@ object Decoders {
 
     fun reverse(text: String): String = StringBuilder(text).reverse().toString()
 
-    /** Everything in [text] that can be bytes written as text. */
-    fun toBytes(text: String, found: (Step, ByteArray) -> Unit) {
-        candidates(text, 8) { isBase64(it) || it == '=' }.forEach { token -> base64(token)?.let { found(Step.Base64, it) } }
+    fun rot47(text: String): String = String(CharArray(text.length) { val c = text[it]; if (c in '!'..'~') '!' + (c - '!' + 47) % 94 else c })
+
+    fun atbash(text: String): String = String(CharArray(text.length) {
+        when (val c = text[it]) { in 'a'..'z' -> 'z' - (c - 'a'); in 'A'..'Z' -> 'Z' - (c - 'A'); else -> c }
+    })
+
+    /** Everything in [text] that can be bytes written as text. With [pasted] also decimal codes and shorter base64. */
+    fun toBytes(text: String, pasted: Boolean = false, found: (Step, ByteArray) -> Unit) {
+        if (pasted) decimalGroups(text).forEach { found(Step.Decimal, it) }
+        candidates(text, 8) { isBase64(it) || it == '=' }.forEach { token -> base64(token, if (pasted) 6 else 8)?.let { found(Step.Base64, it) } }
         candidates(text, 10) { isBase32(it) || it == '=' }.forEach { token -> base32(token)?.let { found(Step.Base32, it) } }
         hexGroups(text).forEach { found(Step.Hex, it) }
         bitGroups(text).forEach { found(Step.Binary, it) }
@@ -75,9 +93,9 @@ object Decoders {
     /** "=" stands only at the end; what follows it does not belong to the code. */
     private fun untilPadding(token: String) = token.trimStart('=').substringBefore('=')
 
-    private fun base64(token: String): ByteArray? {
+    private fun base64(token: String, minimum: Int = 8): ByteArray? {
         val clean = untilPadding(token).replace('-', '+').replace('_', '/')
-        if (clean.length < 8 || clean.length % 4 == 1) return null
+        if (clean.length < minimum || clean.length % 4 == 1) return null
         return try { Base64.getDecoder().decode(clean) } catch (_: IllegalArgumentException) { null }
     }
 
@@ -96,6 +114,72 @@ object Decoders {
             if (bits >= 8) { bits -= 8; out[index++] = (buffer shr bits).toByte() }
         }
         return out
+    }
+
+    /**
+     * The whole [text] as one code; where the lines break does not matter. Null when it is not such a code.
+     * After "=" another code may begin, so there can be more than one.
+     */
+    fun wholeBase64(text: String): List<ByteArray>? = wholeCodes(text, ::isBase64) { base64(it, 2) }
+    fun wholeBase32(text: String): List<ByteArray>? = wholeCodes(text, ::isBase32, ::base32)
+
+    private fun wholeCodes(text: String, allowed: (Char) -> Boolean, decode: (String) -> ByteArray?): List<ByteArray>? {
+        val clean = text.filterNot { it.isWhitespace() }
+        if (!clean.all { allowed(it) || it == '=' }) return null
+        val codes = clean.split('=').filter { it.isNotEmpty() }
+        return codes.map { decode(it) ?: return null }.ifEmpty { null }
+    }
+
+    private val hexPrefix = Regex("0[xX]|\\\\[xX]")
+
+    fun wholeHex(text: String): ByteArray? {
+        val digits = text.replace(hexPrefix, " ").filterNot(::isSeparator)
+        if (digits.isEmpty() || digits.length % 2 != 0 || digits.any { hexDigit(it) < 0 }) return null
+        return ByteArray(digits.length / 2) { (hexDigit(digits[2 * it]) * 16 + hexDigit(digits[2 * it + 1])).toByte() }
+    }
+
+    fun wholeBinary(text: String): ByteArray? {
+        val bits = text.filterNot(::isSeparator)
+        if (bits.isEmpty() || bits.length % 8 != 0 || bits.any { it != '0' && it != '1' }) return null
+        return packBits(bits) { bits[it] == '1' }
+    }
+
+    /** Bytes, or numbers of characters when one of them is above 255. A single number is only a number. */
+    fun wholeDecimal(text: String): ByteArray? {
+        val numbers = text.split(numberGap).filter { it.isNotEmpty() }
+        if (numbers.size < 2 || numbers.any { number -> number.length > 7 || number.any { it !in '0'..'9' } }) return null
+        val codes = numbers.map { it.toInt() }
+        if (codes.all { it <= 255 }) return ByteArray(codes.size) { codes[it].toByte() }
+        if (codes.any { !Character.isValidCodePoint(it) || it in 0xD800..0xDFFF }) return null
+        return String(codes.toIntArray(), 0, codes.size).toByteArray()
+    }
+
+    private val numberGap = Regex("[\\s,;]+")
+
+    /** At least 6 numbers of 2 or 3 digits one after another. Not one big regex: a long text would fill the stack. */
+    private fun decimalGroups(text: String): List<ByteArray> {
+        val result = mutableListOf<ByteArray>()
+        val bytes = java.io.ByteArrayOutputStream()
+        fun flush() { if (bytes.size() >= 6) result += bytes.toByteArray(); bytes.reset() }
+        var i = 0
+        while (i < text.length) {
+            var end = i
+            while (end < text.length && text[end] in '0'..'9') end++
+            val number = if (end - i in 2..3) text.substring(i, end).toInt() else 256
+            val glued = i > 0 && text[i - 1].isLetterOrDigit() || end < text.length && text[end].isLetterOrDigit()
+            if (number > 255 || glued) {
+                flush()
+                i = maxOf(end, i + 1)
+                continue
+            }
+            bytes.write(number)
+            i = end
+            var gap = 0
+            while (i < text.length && (text[i].isWhitespace() || text[i] == ',' || text[i] == ';')) { i++; gap++ }
+            if (gap !in 1..3) flush()
+        }
+        flush()
+        return result
     }
 
     private fun hexDigit(c: Char) = Character.digit(c, 16).let { if (c.code > 127) -1 else it }

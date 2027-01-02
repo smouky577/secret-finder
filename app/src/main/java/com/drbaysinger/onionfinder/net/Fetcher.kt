@@ -175,7 +175,16 @@ class Fetcher(
             val text = link.trim()
             if (scheme.containsMatchIn(text)) return text.toHttpUrlOrNull()
             val url = "https://$text".toHttpUrlOrNull() ?: return null
-            return if (isOnionHost(url.host)) "http://$text".toHttpUrlOrNull() else url
+            return if (isOnionHost(url.host)) "http://$text".toHttpUrlOrNull() else url.takeIf { isSiteName(it.host) }
+        }
+
+        // РЕШЕНИЕ (2027-01-02): без „http://“ се приема само нещо, което прилича на сайт. Причина: поставен код се взимаше за име на сайт и излизаше в мрежата.
+        /** "site.com" or an IP address, but not "V2toIHZo" and not a token like "eyJh.eyJz.dBj9". */
+        private fun isSiteName(host: String): Boolean {
+            val parts = host.trimEnd('.').split('.')
+            val last = parts.last()
+            return ':' in host || parts.size == 4 && parts.all { part -> part.all { it in '0'..'9' } } ||
+                parts.size > 1 && last.length >= 2 && (last.all { it in 'a'..'z' } || last.startsWith("xn--"))
         }
     }
 }

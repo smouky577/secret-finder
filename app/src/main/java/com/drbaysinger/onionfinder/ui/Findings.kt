@@ -70,18 +70,19 @@ class Folds(probable: Boolean = false, possible: Boolean = false, links: Boolean
 fun rememberFolds() = rememberSaveable(saver = listSaver({ listOf(it.probable, it.possible, it.links) }, { Folds(it[0], it[1], it[2]) })) { Folds() }
 
 /**
- * The same list in "File" and "Link": the sure first, then some of the probable, and the possible are folded.
+ * The same list in "Text", "File" and "Link": the sure first, then some of the probable, and the possible are folded.
  * An ordinary page has many probable texts from its menus, and they must not push everything else far down.
+ * [onTry] opens a found text for decoding by hand. Without [where] the place is not written: there is only one.
  */
-fun LazyListScope.findings(all: List<Finding>, bulgarian: Boolean, folds: Folds, onSave: (Finding) -> Unit, onSearch: (String) -> Unit) {
+fun LazyListScope.findings(all: List<Finding>, bulgarian: Boolean, folds: Folds, onSave: (Finding) -> Unit, onSearch: (String) -> Unit, onTry: ((String) -> Unit)?, where: Boolean = true) {
     val groups = all.groupBy { it.certainty }
     groups[Certainty.SURE]?.let { sure ->
         item { GroupTitle(title(Certainty.SURE, bulgarian), sure.size, color(Certainty.SURE)) }
-        items(sure) { FindingCard(it, bulgarian, onSave, onSearch) }
+        items(sure) { FindingCard(it, bulgarian, onSave, onSearch, onTry, where) }
     }
     groups[Certainty.PROBABLE]?.let { probable ->
         item { GroupTitle(title(Certainty.PROBABLE, bulgarian), probable.size, color(Certainty.PROBABLE)) }
-        items(if (folds.probable) probable else probable.take(FIRST_PROBABLE)) { FindingCard(it, bulgarian, onSave, onSearch) }
+        items(if (folds.probable) probable else probable.take(FIRST_PROBABLE)) { FindingCard(it, bulgarian, onSave, onSearch, onTry, where) }
         if (probable.size > FIRST_PROBABLE) item {
             val rest = probable.size - FIRST_PROBABLE
             SideButton(if (folds.probable) (if (bulgarian) "Покажи само първите $FIRST_PROBABLE" else "Show only the first $FIRST_PROBABLE") else if (bulgarian) "Покажи още $rest" else "Show $rest more", Modifier.fillMaxWidth()) { folds.probable = !folds.probable }
@@ -96,7 +97,7 @@ fun LazyListScope.findings(all: List<Finding>, bulgarian: Boolean, folds: Folds,
     if (possible.isNotEmpty()) {
         item { GroupTitle(title(Certainty.POSSIBLE, bulgarian), possible.size, color(Certainty.POSSIBLE), folds.possible, bulgarian) { folds.possible = !folds.possible } }
         if (folds.possible) {
-            items(possible.take(MAX_POSSIBLE)) { FindingCard(it, bulgarian, onSave, onSearch) }
+            items(possible.take(MAX_POSSIBLE)) { FindingCard(it, bulgarian, onSave, onSearch, onTry, where) }
             if (possible.size > MAX_POSSIBLE) item { Hint(if (bulgarian) "Показани са първите $MAX_POSSIBLE." else "The first $MAX_POSSIBLE are shown.") }
         }
     }
@@ -150,36 +151,43 @@ private fun LockedCard(finding: Finding, bulgarian: Boolean) = Card {
 
 /** Everything found is plain text: links do not open by a tap on them, files can only be saved. */
 @Composable
-private fun FindingCard(finding: Finding, bulgarian: Boolean, onSave: (Finding) -> Unit, onSearch: (String) -> Unit) = Card {
+private fun FindingCard(finding: Finding, bulgarian: Boolean, onSave: (Finding) -> Unit, onSearch: (String) -> Unit, onTry: ((String) -> Unit)?, where: Boolean) = Card {
     val bytes = finding.bytes
-    val value = if (bytes != null) describe(bytes, bulgarian) else finding.value.take(MAX_ON_SCREEN) + if (finding.value.length > MAX_ON_SCREEN) "…" else ""
+    val value = if (bytes != null) describe(bytes, bulgarian) else onScreen(finding.value)
     Text(value, color = HeaderColors.text, fontSize = 15.sp, fontFamily = if (finding.onion != null || finding.isLink) FontFamily.Monospace else FontFamily.Default)
     if (finding.onion != null && finding.onion != OnionCheck.Valid) Text(describe(finding.onion, bulgarian), color = StatusColors.warning, fontSize = 14.sp)
     if ((bytes?.type == FileType.JPEG || bytes?.type == FileType.MP4) && finding.steps.isEmpty()) {
         Hint(if (bulgarian) "Някои телефони сами добавят такива данни, например видео към снимката." else "Some phones add such data by themselves, for example a video to the photo.")
     }
     val link = finding.value.takeIf { bytes == null && (finding.isLink || finding.onion == OnionCheck.Valid) && Fetcher.parse(it) != null }
+    val tried = onTry.takeIf { bytes == null && finding.onion == null && !finding.isLink }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.weight(1f).padding(bottom = 8.dp)) {
-            Hint((if (bulgarian) "Къде: " else "Where: ") + describe(finding.place, bulgarian))
+            if (where) Hint((if (bulgarian) "Къде: " else "Where: ") + describe(finding.place, bulgarian))
             Hint((if (bulgarian) "Как: " else "How: ") + describe(finding.steps, bulgarian))
         }
         // One button fits next to the text, two do not.
         if (bytes != null) TextButton(onClick = { onSave(finding) }) { Text(if (bulgarian) "Запази" else "Save") }
-        else if (link == null) CopyButton(finding.value, bulgarian)
+        else if (link == null && tried == null) CopyButton(finding.value, bulgarian)
     }
     if (link != null) Row(Modifier.fillMaxWidth(), Arrangement.End) {
         SearchButton(link, bulgarian, onSearch)
         CopyButton(finding.value, bulgarian)
     }
+    if (tried != null) Row(Modifier.fillMaxWidth(), Arrangement.End) {
+        TextButton(onClick = { tried(finding.value) }) { Text(if (bulgarian) "Опитай сам" else "Try it yourself") }
+        CopyButton(finding.value, bulgarian)
+    }
 }
+
+fun onScreen(text: String) = if (text.length > MAX_ON_SCREEN) text.take(MAX_ON_SCREEN) + "…" else text
 
 @Composable
 private fun SearchButton(link: String, bulgarian: Boolean, onSearch: (String) -> Unit) =
     TextButton(onClick = { onSearch(link) }) { Text(if (bulgarian) "Търси и в него" else "Search in it too") }
 
 @Composable
-private fun CopyButton(text: String, bulgarian: Boolean) {
+fun CopyButton(text: String, bulgarian: Boolean) {
     val context = LocalContext.current
     TextButton(onClick = {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

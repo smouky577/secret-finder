@@ -22,7 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /** [onSearch] opens a found link in the "Link" section. */
 @Composable
-fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageViewModel = viewModel()) {
+fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, onTry: (String) -> Unit, model: ImageViewModel = viewModel()) {
     val context = LocalContext.current
     fun toast(bg: String, en: String) = Toast.makeText(context, if (bulgarian) bg else en, Toast.LENGTH_SHORT).show()
 
@@ -78,7 +78,7 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
                         Summary(report.findings, bulgarian)
                     }
                 }
-                findings(report.findings, bulgarian, folds, { save(it, state.name) }, onSearch)
+                findings(report.findings, bulgarian, folds, { save(it, state.name) }, onSearch, onTry)
                 if (report.embedded.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -103,7 +103,7 @@ fun ImageScreen(bulgarian: Boolean, onSearch: (String) -> Unit, model: ImageView
                         }
                     }
                 }
-                findings(report.findings, bulgarian, folds, { save(it, state.name) }, onSearch)
+                findings(report.findings, bulgarian, folds, { save(it, state.name) }, onSearch, onTry)
             }
         }
     }

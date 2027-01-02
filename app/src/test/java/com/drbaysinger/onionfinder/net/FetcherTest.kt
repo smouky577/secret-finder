@@ -186,6 +186,18 @@ class FetcherTest {
         for (bad in listOf("", "file:///etc/hosts", "ftp://site.test/", "content://a/b", "two words")) assertNull(bad, Fetcher.parse(bad))
     }
 
+    /** A pasted code must not go out to the internet as the name of a site. */
+    @Test
+    fun onlyWhatLooksLikeASiteIsALinkWithoutScheme() {
+        for (code in listOf("V2toIHZoZnVodyBuaGI=", "SGVsbG8", "48656c6c6f", "JBSWY3DP", "aGVsbG8/d29ybGQ=", "password", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.dBjftJeZ4CVP_mB92K27uhbUJU1p1r_wW1gF", "a.b")) {
+            assertNull(code, Fetcher.parse(code))
+            error(NetError.BAD_LINK) { fetcher().fetch(code, viaTor = false, allowHttp = true) }
+        }
+        assertEquals(emptyList<String>(), looked)
+        for (link in listOf("site.test", "site.test:8080/a", "WWW.Site.Test/A", "сайт.бг", "xn--80aswg.xn--90ae", "8.8.8.8/a")) assertEquals(link, "https", Fetcher.parse(link)?.scheme)
+        assertEquals("v2toihzo", Fetcher.parse("https://V2toIHZo")?.host)
+    }
+
     @Test
     fun stop() = TestServer { _, _ -> Thread.sleep(5000) }.use { server ->
         val fetcher = fetcher(timeout = 5000)

@@ -156,21 +156,7 @@ private fun explain(view: EyeView, bulgarian: Boolean): String = when (view) {
 
 @Composable
 private fun Choice(text: String, selected: Boolean, modifier: Modifier, height: Dp, enabled: Boolean = true, spoken: String = text, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    val line = if (selected) HeaderColors.accent else if (enabled) HeaderColors.accent.copy(alpha = 0.5f) else HeaderColors.surface
-    Box(
-        modifier.heightIn(min = height).clip(shape).background(if (selected) HeaderColors.accent else HeaderColors.background).border(1.dp, line, shape)
-            .selectable(selected, enabled, Role.RadioButton, onClick = onClick).semantics { contentDescription = spoken },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text, Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {},
-            color = if (selected) HeaderColors.background else if (enabled) HeaderColors.accent else HeaderColors.muted.copy(alpha = 0.5f),
-            letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, softWrap = false,
-            // With a large display size of the phone the long words do not fit.
-            autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
-        )
-    }
+    SmallButton(text, modifier, height, selected, enabled, spoken, action = Modifier.selectable(selected, enabled, Role.RadioButton, onClick = onClick))
 }
 
 /** Two fingers zoom and move, a double tap returns to the whole picture. The zoom stays when the view changes. */

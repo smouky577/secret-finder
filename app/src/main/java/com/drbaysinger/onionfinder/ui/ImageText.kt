@@ -66,6 +66,12 @@ fun describe(steps: List<Step>, bulgarian: Boolean): String {
             }
             is Step.Caesar -> if (bulgarian) "Цезар с ${step.shift}" else "Caesar by ${step.shift}"
             Step.Reverse -> if (bulgarian) "отзад напред" else "reversed"
+            Step.Decimal -> if (bulgarian) "десетични кодове" else "decimal codes"
+            Step.Url -> "URL"
+            Step.Html -> if (bulgarian) "HTML кодове" else "HTML codes"
+            Step.Morse -> if (bulgarian) "Морз" else "Morse"
+            Step.Rot47 -> "ROT47"
+            Step.Atbash -> if (bulgarian) "Атбаш" else "Atbash"
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.drbaysinger.onionfinder.scan
 
-import com.drbaysinger.onionfinder.decode.Decoders
 import com.drbaysinger.onionfinder.decode.Step
 import com.drbaysinger.onionfinder.onion.OnionCheck
 import com.drbaysinger.onionfinder.scan.TestImages.address
@@ -158,7 +157,6 @@ class FileScannerTest {
         assertTrue(report.findings.none { it.certainty == Certainty.SURE })
     }
 
-    private fun encodeCaesar(text: String, shift: Int) = Decoders.caesar(text, 26 - shift)
     private fun bits(text: String) = text.toByteArray().joinToString("") { (it.toInt() and 0xFF).toString(2).padStart(8, '0') }
     private fun base32(text: String) = (bits(text) + "0000").let { it.dropLast(it.length % 5) }.chunked(5).joinToString("") { "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[it.toInt(2)].toString() }
 

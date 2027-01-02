@@ -174,7 +174,7 @@ private fun WhatStep(model: HideViewModel, bulgarian: Boolean) = Column(vertical
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
     )
     SecretStatus(model.secret, bulgarian)
-    PasteAndClear(model.input, bulgarian, idle, model::type)
+    PasteAndClear(model.input, bulgarian, idle, onChange = model::type)
 }
 
 @Composable
@@ -205,7 +205,7 @@ private fun WhereStep(model: HideViewModel, bulgarian: Boolean, onDownload: () -
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (model.link.isNotBlank()) onDownload() }),
         )
-        PasteAndClear(model.link, bulgarian, idle, model::typeLink)
+        PasteAndClear(model.link, bulgarian, idle, onChange = model::typeLink)
         SideButton(if (bulgarian) "Свали копие на страницата" else "Download a copy of the page", Modifier.fillMaxWidth(), idle && model.link.isNotBlank(), onDownload)
         Hint(if (bulgarian) "Сайтът ще види IP адреса на телефона." else "The site will see the IP address of the phone.")
     } else Hint(if (bulgarian) "В HTML страница или текстов файл." else "In an HTML page or a text file.")
